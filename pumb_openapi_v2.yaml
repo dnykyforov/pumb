@@ -3,7 +3,6 @@ info:
   version: DIG-17189-1.1.218-SNAPSHOT
   title: Veganet API
   description: API забезпечує доступ до даних про клієнтів, транзакції та інші ресурси
-  termsOfService: urn:tos
   contact:
     name: Denys Nykyforov
   license:
