@@ -1,0 +1,291 @@
+openapi: 3.0.1
+info:
+  title: TikTok Business API
+  version: '1.3'
+  description: |
+    TikTok Business API позволяет работать с рекламными данными платформы TikTok.
+    Эта спецификация описывает методы для работы с отчетами (Reporting API).
+
+servers:
+  - url: https://business-api.tiktok.com/open_api/v1.3
+    description: Production Server
+
+security:
+  - AccessToken: []
+
+tags:
+  - name: Reporting
+    description: |
+      Reporting API предоставляет доступ к данным о производительности рекламных кампаний, 
+      групп объявлений и отдельных объявлений. API позволяет получать различные метрики 
+      такие как показы, клики, конверсии и затраты.
+
+paths:
+  /report/integrated/get/:
+    get:
+      security:
+        - AccessToken: []
+      tags:
+        - Reporting
+      summary: Get Integrated Report
+      description: |
+        Получение интегрированного отчета с различными метриками. 
+        Позволяет получить детальную статистику по рекламным кампаниям, группам и объявлениям.
+      operationId: getIntegratedReport
+      parameters:
+        - name: advertiser_id  
+          in: query
+          required: true
+          schema:
+            type: string
+          description: ID рекламодателя
+          example: "7436339134802870273"
+        
+        - name: report_type   
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - BASIC
+              - AUDIENCE
+              - CATALOG
+              - PIXEL
+              - PLAYABLE_MATERIAL
+          description: |
+            Тип отчета
+
+        - name: service_type   
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - AUCTION
+              - RESERVATION
+          description: |
+            Тип размещения рекламы
+
+        - name: dimensions    
+          in: query
+          required: true
+          schema:
+            type: string
+          description: |
+            JSON массив измерений для группировки данных
+          example: '["ad_id", "stat_time_day"]'
+
+        - name: metrics     
+          in: query
+          required: true
+          schema:
+            type: string
+          description: |
+            JSON массив метрик для отчета
+          example: '["spend", "impressions", "clicks"]'
+
+        - name: data_level    
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - AUCTION_ADVERTISER
+              - AUCTION_CAMPAIGN
+              - AUCTION_ADGROUP
+              - AUCTION_AD
+              - RESERVATION_ADVERTISER
+              - RESERVATION_CAMPAIGN
+              - RESERVATION_ADGROUP
+              - RESERVATION_AD
+              - ADVERTISING_ACCOUNT_LEVEL
+              - TIME_LEVEL
+              - ADVERTISE_LEVEL
+              - COUNTRY_LEVEL
+
+        - name: start_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Начальная дата в формате YYYY-MM-DD
+          example: "2024-01-01"
+
+        - name: end_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Конечная дата в формате YYYY-MM-DD
+          example: "2024-01-31"
+
+        - name: filtering
+          in: query
+          schema:
+            type: string
+          description: |
+            JSON массив фильтров для отчета. Внимание: filter_value должен быть JSON строкой массива.
+          example: '[{"field_name":"ad_status","filter_type":"IN","filter_value":"[\"STATUS_ALL\"]"}]'
+
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Номер страницы для пагинации
+
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 10
+          description: Количество записей на странице (максимум 1000)
+
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Ошибка в параметрах запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Ошибка авторизации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    AccessToken:
+      type: apiKey
+      in: header
+      name: Access-Token
+      description: Access token для авторизации в TikTok Business API
+
+  schemas:
+    Filter:
+      type: object
+      required:
+        - field_name
+        - filter_type
+        - filter_value
+      properties:
+        field_name:
+          type: string
+          enum:
+            - campaign_ids
+            - adgroup_ids
+            - ad_ids
+            - objective_type
+            - pricing
+            - status
+            - campaign_status
+            - adgroup_status
+            - ad_status
+            - create_time
+            - placement
+            - gender
+            - age
+            - interest_category
+          description: Название поля для фильтрации
+        filter_type:
+          type: string
+          enum:
+            - IN
+            - BETWEEN
+            - MATCH
+            - GREATER_EQUAL
+            - LESS_EQUAL
+          description: |
+            Тип фильтра:
+            * `IN` - значение должно быть в списке (filter_value как массив)
+            * `BETWEEN` - значение должно быть в диапазоне (filter_value как массив с двумя значениями)
+            * `MATCH` - точное совпадение значения
+            * `GREATER_EQUAL` - больше или равно значению 
+            * `LESS_EQUAL` - меньше или равно значению
+        filter_value:
+          type: string
+          description: |
+            JSON строка массива значений:
+            * Для IN - строка формата '[\"value1\", \"value2\"]'
+            * Для BETWEEN - строка формата '[\"start\", \"end\"]'
+            * Для MATCH - строка формата '[\"value\"]'
+            * Для GREATER_EQUAL/LESS_EQUAL - строка формата '[\"value\"]'
+          example: '[\"STATUS_ALL\"]'
+
+    SuccessResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: Код ответа (0 = успех)
+          example: 0
+        message:
+          type: string
+          description: Сообщение об успехе или ошибке
+          example: "OK"
+        request_id:
+          type: string
+          description: Уникальный идентификатор запроса
+        data:
+          type: object
+          properties:
+            list:
+              type: array
+              items:
+                type: object
+                properties:
+                  dimensions:
+                    type: object
+                    description: Значения выбранных измерений
+                    example:
+                      { "ad_id": "123456789", "stat_time_day": "2024-01-01" }
+                    additionalProperties: true
+                  metrics:
+                    type: object
+                    description: Значения выбранных метрик
+                    example:
+                      {
+                        "spend": "100.50",
+                        "impressions": "1000",
+                        "clicks": "50",
+                        "currency": "USD",
+                      }
+                    additionalProperties: true
+            page_info:
+              type: object
+              properties:
+                total_number:
+                  type: integer
+                  description: Общее количество записей
+                page:
+                  type: integer
+                  description: Текущая страница
+                page_size:
+                  type: integer
+                  description: Размер страницы
+                total_page:
+                  type: integer
+                  description: Общее количество страниц
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        request_id:
+          type: string
