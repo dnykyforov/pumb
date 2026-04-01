@@ -1,5 +1,6 @@
 openapi: 3.0.0
 info:
+  version: DIG-17189-1.1.218-SNAPSHOT
   title: Veganet API
   description: API забезпечує доступ до даних про клієнтів, транзакції та інші ресурси
 tags:
@@ -25,7 +26,7 @@ paths:
         "200":
           description: Успішна операція
           content:
-            "*/*":
+            application/json:
               schema:
                 type: array
                 items:
@@ -33,7 +34,7 @@ paths:
         "401":
           description: Unauthorized
           content:
-            "*/*":
+            application/json:
               schema:
                 $ref: "#/components/schemas/UnauthorizedError"
   /account/turnovers:
@@ -59,13 +60,13 @@ paths:
         "200":
           description: Успішна операція
           content:
-            "*/*":
+            application/json:
               schema:
                 $ref: "#/components/schemas/VeganetClientAccountTurnoversWithTotal"
         "401":
           description: Unauthorized
           content:
-            "*/*":
+            application/json:
               schema:
                 $ref: "#/components/schemas/UnauthorizedError"
   /document/searcher:
@@ -91,7 +92,7 @@ paths:
         "200":
           description: Успішна операція
           content:
-            "*/*":
+            application/json:
               schema:
                 type: array
                 items:
@@ -99,7 +100,7 @@ paths:
         "401":
           description: Unauthorized
           content:
-            "*/*":
+            application/json:
               schema:
                 $ref: "#/components/schemas/UnauthorizedError"
 security:
