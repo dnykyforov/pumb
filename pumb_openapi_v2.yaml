@@ -1,13 +1,7 @@
 openapi: 3.0.0
 info:
-  version: DIG-17189-1.1.218-SNAPSHOT
   title: Veganet API
   description: API забезпечує доступ до даних про клієнтів, транзакції та інші ресурси
-  contact:
-    name: Denys Nykyforov
-  license:
-    name: Apache 2.0
-    url: http://www.apache.org/licenses/LICENSE-2.0
 tags:
   - name: AccountController
     description: Контролер для роботи з рахунками користувачів
