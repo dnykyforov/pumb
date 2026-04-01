@@ -1,0 +1,751 @@
+openapi: 3.0.0
+info:
+  version: DIG-17189-1.1.218-SNAPSHOT
+  title: Veganet API
+  description: API забезпечує доступ до даних про клієнтів, транзакції та інші ресурси
+  termsOfService: urn:tos
+  contact:
+    name: Denys Nykyforov
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0
+tags:
+  - name: AccountController
+    description: Контролер для роботи з рахунками користувачів
+  - name: DocumentController
+    description: Контролер для роботи з документами та підписами
+paths:
+  /account:
+    get:
+      tags:
+        - AccountController
+      summary: Отримати дані по рахунку користувача
+      security:
+        - oauth2:
+            - read
+      description: Отримати дані по рахунку користувача
+      operationId: getAccount
+      parameters:
+        - $ref: "#/components/parameters/X-App-Channel"
+        - $ref: "#/components/parameters/X-Flow-ID"
+      responses:
+        "200":
+          description: Успішна операція
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VeganetClientRestAccount"
+        "401":
+          description: Unauthorized
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/UnauthorizedError"
+  /account/turnovers:
+    post:
+      tags:
+        - AccountController
+      summary: Отримати обороти по рахунках користувача з розрахунком підсумкових сум
+      security:
+        - oauth2:
+            - read
+      description: Отримати обороти по рахунках користувача з розрахунком підсумкових сум
+      operationId: getAccountTurnovers
+      parameters:
+        - $ref: "#/components/parameters/X-App-Channel"
+        - $ref: "#/components/parameters/X-Flow-ID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarAccountTurnoversRequest"
+        description: Деталі запиту оборотів
+      responses:
+        "200":
+          description: Успішна операція
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/VeganetClientAccountTurnoversWithTotal"
+        "401":
+          description: Unauthorized
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/UnauthorizedError"
+  /document/searcher:
+    post:
+      tags:
+        - DocumentController
+      summary: Отримати документ за запитом (фільтром)
+      security:
+        - oauth2:
+            - read
+      description: Пошук документів за критеріями
+      operationId: getFilteredDocuments
+      parameters:
+        - $ref: "#/components/parameters/X-App-Channel"
+        - $ref: "#/components/parameters/X-Flow-ID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentFilter"
+        description: Фільтр для вибору необхідного списку документів
+      responses:
+        "200":
+          description: Успішна операція
+          content:
+            "*/*":
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VeganetDocumentItem"
+        "401":
+          description: Unauthorized
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/UnauthorizedError"
+security:
+  - oauth2:
+      - read
+servers:
+  - url: https://service.fuib.com:4103/war_veganet_api
+  
+components:
+  parameters:
+    X-App-Channel:
+      name: X-App-Channel
+      in: header
+      required: true
+      description: Канал, через який здійснюється виклик.
+      schema:
+        type: string
+        default: pure-api
+    X-Flow-ID:
+      name: X-Flow-ID
+      in: header
+      required: true
+      description: >
+        Унікальний ідентифікатор запиту, який складається з трьох частин,
+        розділених двокрапкою:
+
+
+        - **RequestGUID**: Унікальний ідентифікатор для кожного запиту.
+
+        - **SessionID**: Ідентифікатор сесії, однаковий між викликами методу отримання токена.
+
+        - **FingerprintId**: Унікальний ідентифікатор джерела, яке викликає API.
+
+
+        Приклад: `123e4567-e89b-12d3-a456-426614174000:abcd1234:fingerprint001`.
+      schema:
+        type: string
+
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        password:
+          tokenUrl: https://auth.fuib.com/auth/realms/VegaNet/protocol/openid-connect/token
+          scopes:
+            read: Дозвіл на читання даних
+
+  schemas:
+    UnauthorizedError:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Заголовок помилки.
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+          description: Детальний опис помилки.
+        instance:
+          type: string
+          description: Унікальний ідентифікатор помилки.
+        errors:
+          type: array
+          items:
+            type: string
+          description: Додаткові деталі помилки.
+    WarAccountTurnoversRequest:
+      type: object
+      required:
+        - documentAccounts
+        - documentType
+      properties:
+        documentAccounts:
+          type: array
+          description: Id рахунків
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+        documentType:
+          type: array
+          description: Типи документів
+          items:
+            type: string
+            enum:
+              - UNKNOWN
+              - UAH
+              - CUR
+              - CUR_B
+              - CUR_S
+              - BIN
+              - STM
+              - ADV
+              - CRT
+              - STP
+              - NTF
+              - CUR_CL
+              - CUR_U
+              - CUR_C
+              - PRL
+              - ADI
+              - CUR_ADV
+              - ECH_UAH
+              - CRT_QES
+        fromDate:
+          type: string
+          description: Дата від
+        toDate:
+          type: string
+          description: Дата до
+    VeganetClientRestAccount:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: ID запису в системі Veganet
+        accountId:
+          type: integer
+          format: int64
+          description: ID рахунку в АБС банку
+        mfo:
+          type: string
+          description: МФО рахунку
+        currency:
+          type: string
+          description: Трисимвольний код валюти рахунку
+        number:
+          type: string
+          description: Номер рахунку
+        name:
+          type: string
+          description: Назва рахунку
+        state:
+          type: integer
+          format: int32
+          description: Стан документа
+        hostId:
+          type: integer
+          format: int32
+          description: ID хоста
+        branchId:
+          type: string
+          description: Трисимвольний код філії
+        clientId:
+          type: string
+          description: ID клієнта
+        clientName:
+          type: string
+          description: ПІБ власника рахунку
+        clientOkpo:
+          type: string
+          description: Для фізичних осіб – ІПН власника рахунку. Для юридичних осіб – ЄДРПОУ
+        isDefault:
+          type: boolean
+          description: Ознака "за замовчуванням"
+        canDebit:
+          type: boolean
+          description: Чи має користувач право дебетувати рахунок
+        isCardAccount:
+          type: boolean
+          description: Ознака "картковий рахунок"
+        canCreatePdfPropertyAccount:
+          type: boolean
+          description: Чи має користувач право генерувати PDF
+        iban:
+          type: string
+          description: Значення IBAN для рахунку клієнта
+        isOwnerHost:
+          type: boolean
+          description: Ознака чи є поточний хост власником рахунку
+        balance:
+          type: string
+          description: Залишок на рахунку
+        rest:
+          type: string
+          description: Доступний залишок
+        holds:
+          type: string
+          description: Заблоковані кошти (незавершена фінансова операція)
+        balanceUah:
+          type: string
+          description: Залишок на рахунку у грн
+        restUah:
+          type: string
+          description: Доступний залишок у грн
+        holdsUah:
+          type: string
+          description: Заблоковані кошти у грн
+        lastActivity:
+          type: string
+          example: 20.01.2017 23:59:59
+          description: Дата останньої активності
+        forecast:
+          type: string
+          description: Прогнозований залишок на рахунку
+        inWork:
+          type: string
+          description: Сума у роботі (незавершена фінансова операція)
+    TurnoverTotalItem:
+      type: object
+      properties:
+        currency:
+          type: string
+          description: Валюта
+        balanceIn:
+          type: string
+          description: Вхідний залишок
+        balanceOut:
+          type: string
+          description: Вихідний залишок
+        amountCredit:
+          type: string
+          description: Обороти по кредиту
+        amountDebit:
+          type: string
+          description: Обороти по дебету
+    TurnoverTotal:
+      type: object
+      properties:
+        items:
+          type: array
+          description: Список оборотів окремо по валютах
+          items:
+            $ref: "#/components/schemas/TurnoverTotalItem"
+    VeganetClientAccountTurnovers:
+      type: object
+      properties:
+        companyName:
+          type: string
+          description: Назва компанії
+        clientId:
+          type: integer
+          format: int64
+          description: ID клієнта
+        isOwnCompany:
+          type: boolean
+          description: Чи належить компанія тому ж хосту
+        iban:
+          type: string
+          description: Значення IBAN для рахунку клієнта
+        currency:
+          type: string
+          description: Валюта
+        name:
+          type: string
+          description: Назва рахунку
+        balanceIn:
+          type: string
+          description: Вхідний залишок
+        balanceOut:
+          type: string
+          description: Вихідний залишок
+        amountCredit:
+          type: string
+          description: Обороти по кредиту
+        amountDebit:
+          type: string
+          description: Обороти по дебету
+    VeganetClientAccountTurnoversWithTotal:
+      type: object
+      required:
+        - hostId
+      properties:
+        hostId:
+          type: integer
+          format: int64
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/VeganetClientAccountTurnovers"
+        total:
+          $ref: "#/components/schemas/TurnoverTotal"
+        fromDate:
+          type: string
+        toDate:
+          type: string
+        hash:
+          type: string
+    DocumentFilter:
+      type: object
+      properties:
+        documentDirection:
+          type: array
+          description: |
+            Фільтр за напрямом документа:
+            - Від клієнта або дебетові для платіжних доручень
+            - До клієнта або кредитові для платіжних доручень
+          items:
+            type: string
+            enum:
+              - OUTBOUND
+              - INBOUND
+        documentState:
+          type: array
+          description: Фільтр документів за статусами
+          items:
+            type: string
+            enum:
+              - INPUT
+              - ACCEPTING
+              - ACCEPTED
+              - READY_TO_SEND
+              - SENDING
+              - TAKE_IN
+              - SYSTEM_ERROR
+              - ROUTED
+              - REJECTED
+              - UPLOADED
+              - REJECTED_BY_ACCO
+              - ACCEPTED_BY_ACCO
+              - REJECTED_BY_OPER
+              - ACCEPTED_BY_OPER
+              - SENT_TO_EPS
+              - PROCESSED
+        documentType:
+          type: array
+          description: Фільтр документів за типом
+          items:
+            type: string
+            enum:
+              - UNKNOWN
+              - UAH
+              - CUR
+              - CUR_B
+              - CUR_S
+              - BIN
+              - STM
+              - ADV
+              - CRT
+              - STP
+              - NTF
+              - CUR_CL
+              - CUR_U
+              - CUR_C
+              - PRL
+              - ADI
+              - CUR_ADV
+              - ECH_UAH
+              - CRT_QES
+        fromDate:
+          type: string
+          example: 20.01.2017 23:59:59
+          description: Фільтр за датою. Початкова дата
+        toDate:
+          type: string
+          example: 20.01.2017 23:59:59
+          description: Фільтр за датою. Кінцева дата
+        documentRead:
+          type: string
+          description: Фільтр за параметром "Прочитаний/Новий"
+          enum:
+            - READ
+            - UNREAD
+            - ALL
+        correspondentName:
+          type: string
+          description: Фільтр за назвою кореспондента
+        documentAmount:
+          type: string
+          description: Фільтр за сумою документа
+        amountCondition:
+          type: string
+          description: Метод порівняння суми
+          enum:
+            - GREATER_THAN
+            - LESS_THAN
+            - EQUAL
+            - GREATER_EQUAL_THAN
+            - LESS_EQUAL_THAN
+        documentAccounts:
+          type: array
+          description: Фільтр за рахунками
+          items:
+            type: integer
+            format: int64
+        pagingRequest:
+          $ref: "#/components/schemas/PagingRequest"
+        origin:
+          type: array
+          description: Фільтр документів за походженням
+          items:
+            type: string
+            enum:
+              - UNKNOWN
+              - HAND_MADE
+              - IMPORTED
+              - IMPORTED_AND_CHANGED
+              - IMPORTED_AND_POST_EDITED
+        tax:
+          type: string
+          description: Фільтр за ІПН або ЄДРПОУ
+        bankName:
+          type: string
+          description: Фільтр за назвою банку
+        bankMfo:
+          type: string
+          description: Фільтр за МФО банку
+        accountNumber:
+          type: string
+          description: Фільтр за номером рахунку кореспондента
+        correspondentIban:
+          type: string
+          description: Фільтр за номером рахунку кореспондента у форматі IBAN
+        description:
+          type: string
+          description: Фільтр за описом платіжного доручення
+        isPackage:
+          type: boolean
+          description: Фільтр за пакетними платежами
+    VeganetDocumentItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: ID документа в системі АБС
+        hostId:
+          type: integer
+          format: int32
+          description: ID хоста
+        docId:
+          type: integer
+          format: int64
+          description: ID документа
+        viewTemplateId:
+          type: integer
+          format: int32
+          description: ID шаблона друкованої форми
+        signTemplateId:
+          type: integer
+          format: int32
+          description: ID шаблона підпису документа
+        date:
+          type: string
+          example: 20.01.2017 23:59:59
+          description: Дата
+        state:
+          type: string
+          description: Стан документа
+          enum:
+            - INPUT
+            - ACCEPTING
+            - ACCEPTED
+            - READY_TO_SEND
+            - SENDING
+            - TAKE_IN
+            - SYSTEM_ERROR
+            - ROUTED
+            - REJECTED
+            - UPLOADED
+            - REJECTED_BY_ACCO
+            - ACCEPTED_BY_ACCO
+            - REJECTED_BY_OPER
+            - ACCEPTED_BY_OPER
+            - SENT_TO_EPS
+            - PROCESSED
+        type:
+          type: string
+          description: Тип документа
+          enum:
+            - UNKNOWN
+            - UAH
+            - CUR
+            - CUR_B
+            - CUR_S
+            - BIN
+            - STM
+            - ADV
+            - CRT
+            - STP
+            - NTF
+            - CUR_CL
+            - CUR_U
+            - CUR_C
+            - PRL
+            - ADI
+            - CUR_ADV
+            - ECH_UAH
+            - CRT_QES
+        firstSignature:
+          type: string
+          description: Користувач, який підписав пакет (обирається з таблиці сертифікатів)
+        secondSignature:
+          type: string
+          description: Користувач, який поставив другий підпис (не використовується)
+        errorReason:
+          type: string
+          description: Причина помилки
+        number:
+          type: string
+          description: Номер ЕПП
+        accountId:
+          type: integer
+          format: int64
+          description: ID рахунку
+        amount:
+          type: string
+          description: Сума покупки іноземної валюти
+        currencyCode:
+          type: string
+          description: Код валюти
+        description:
+          type: string
+          description: Додаткова інформація у довільному вигляді
+        createdOn:
+          type: string
+          example: 20.01.2017 23:59:59
+          description: Дата створення документа
+        isImported:
+          type: boolean
+          description: Чи імпортований створюваний документ (прапор). Застаріло.
+            Використовуйте `origin`
+        userIdentity:
+          type: string
+          description: Ідентифікація користувача, логін
+        origin:
+          type: string
+          description: Походження або статус створюваного документа
+          enum:
+            - UNKNOWN
+            - HAND_MADE
+            - IMPORTED
+            - IMPORTED_AND_CHANGED
+            - IMPORTED_AND_POST_EDITED
+        importId:
+          type: integer
+          format: int32
+          description: ID в рамках імпорту
+        isPackage:
+          type: boolean
+          description: Пакетний чи створюваний документ
+        destinationHostId:
+          type: integer
+          format: int32
+          description: ID хоста призначення
+        system:
+          type: string
+          description: Система
+          enum:
+            - ASE
+            - DWH
+            - LOCAL
+        direction:
+          type: string
+          description: Напрямок
+          enum:
+            - OUTBOUND
+            - INBOUND
+        operationDate:
+          type: string
+          example: 20.01.2017 23:59:59
+          description: Дата операції
+        senderName:
+          type: string
+          description: Ім'я відправника
+        correspondentName:
+          type: string
+          description: Ім'я отримувача
+        senderTaxId:
+          type: string
+          description: ІПН відправника
+        correspondentTaxId:
+          type: string
+          description: ІПН отримувача
+        senderBankMfo:
+          type: string
+          description: МФО банку відправника
+        correspondentBankMfo:
+          type: string
+          description: МФО банку отримувача
+        senderBankName:
+          type: string
+          description: Назва банку відправника
+        correspondentBankName:
+          type: string
+          description: Назва банку отримувача
+        senderAccountNumber:
+          type: string
+          description: Номер рахунку відправника
+        correspondentAccountNumber:
+          type: string
+          description: Номер рахунку отримувача
+        responsible:
+          type: string
+          description: Відповідальний
+        expenseItems:
+          type: string
+          description: Елементи витрат
+        isRead:
+          type: boolean
+          description: Прапор, чи прочитаний документ
+        senderIBAN:
+          type: string
+          description: Номер рахунку відправника у форматі IBAN
+        correspondentIBAN:
+          type: string
+          description: Номер рахунку отримувача у форматі IBAN
+        pagingRowInfo:
+          $ref: "#/components/schemas/PagingRowInfo"
+    PagingRequest:
+      type: object
+      description: Фільтр для посторінкового запиту
+      properties:
+        pageSize:
+          type: integer
+          format: int32
+          description: Розмір сторінки даних, кількість рядків
+        pagingSessionId:
+          type: string
+          description:
+            ID сесії посторінкового перегляду у випадку, якщо зберігається
+            копія посторінково переглянутих даних
+        orderedLastValue:
+          type: string
+          description:
+            Останнє значення з попередньої сторінки поля, за яким виконується
+            сортування
+        orderedLastId:
+          type: integer
+          format: int64
+          description: Останній ID з попередньої сторінки даних
+        direction:
+          type: integer
+          format: int32
+          description: Напрямок сортування, де 0 - за зростанням; 1 - за спаданням
+        sortField:
+          type: string
+          description: Ім'я поля, за яким виконується сортування
+    PagingRowInfo:
+      type: object
+      properties:
+        rowNumber:
+          type: integer
+          format: int32
+        rowIdentity:
+          type: integer
+          format: int64
+        sortedValue:
+          type: string
